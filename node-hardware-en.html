@@ -1,0 +1,272 @@
+<!--
+publish_date: 2026-02-01
+telegram_en: ⚡ Bitcoin Node: What's Really the Bottleneck?
+
+Many think: "You need fast internet or a powerful CPU for a Bitcoin node."
+
+Wrong.
+
+The real bottleneck is the chainstate database – a LevelDB with millions of small random I/O operations.
+
+✅ Internet: 1-2 Mbit/s is plenty
+✅ CPU: Even an old i3 works fine
+✅ RAM: 8-16 GB is enough
+
+❌ Slow hard drive = node crawls
+
+The solution: NVMe SSD for chainstate (~15-20 GB), blocks can stay on slow USB HDD (~600 GB).
+
+My tip: Used business mini-PC (HP, Dell, Lenovo) for €80-150 + NVMe. Done.
+
+#Bitcoin #Node #Fullnode
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Node Hardware - The Real Bottleneck | Ralf Dittmer</title>
+    <meta name="description" content="What does a Bitcoin full node really need? Not fast internet or CPU - but fast I/O for the chainstate database.">
+
+    <link rel="canonical" href="https://ralfdittmer.com/blog/node-hardware-en.html">
+    <meta property="og:title" content="Bitcoin Node Hardware - The Real Bottleneck">
+    <meta property="og:description" content="Why SSD matters more than CPU or internet for your Bitcoin node.">
+    <meta property="og:url" content="https://ralfdittmer.com/blog/node-hardware-en.html">
+    <meta property="og:type" content="article">
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css?v=4">
+    <style>
+        .blog-article { max-width: 800px; margin: 0 auto; padding: 120px 20px 80px; }
+        .blog-article h1 { font-size: 2.5rem; margin-bottom: 16px; line-height: 1.2; }
+        .blog-meta { color: rgba(255,255,255,0.5); margin-bottom: 40px; }
+        .blog-article h2 { color: #f7931a; margin-top: 48px; margin-bottom: 16px; font-size: 1.5rem; }
+        .blog-article h3 { margin-top: 32px; margin-bottom: 12px; font-size: 1.2rem; }
+        .blog-article p { color: rgba(255,255,255,0.85); line-height: 1.8; margin-bottom: 20px; }
+        .blog-article ul { color: rgba(255,255,255,0.85); line-height: 1.8; margin-bottom: 20px; padding-left: 24px; }
+        .blog-article li { margin-bottom: 8px; }
+        .highlight-box { background: rgba(247,147,26,0.1); border-left: 4px solid #f7931a; padding: 20px; margin: 32px 0; border-radius: 0 8px 8px 0; }
+        .myth-box { background: rgba(255,50,50,0.1); border-left: 4px solid #ff5555; padding: 20px; margin: 32px 0; border-radius: 0 8px 8px 0; }
+        .truth-box { background: rgba(50,255,50,0.1); border-left: 4px solid #55ff55; padding: 20px; margin: 32px 0; border-radius: 0 8px 8px 0; }
+        .hardware-box { background: rgba(255,255,255,0.03); padding: 24px; border-radius: 12px; margin: 24px 0; }
+        .hardware-box h4 { color: #f7931a; margin-bottom: 12px; }
+        .blog-cta { background: rgba(255,255,255,0.05); padding: 32px; border-radius: 12px; margin-top: 48px; text-align: center; }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/index.html" class="nav-logo">
+                <svg width="40" height="40" viewBox="0 0 64 64">
+                    <circle cx="32" cy="32" r="30" fill="#0a0a0a" stroke="#f7931a" stroke-width="2.5"/>
+                    <text x="18" y="38" font-family="Inter" font-weight="900" font-size="22" fill="#fff">R</text>
+                    <text x="27" y="38" font-family="Inter" font-weight="900" font-size="12" fill="#f7931a">₿</text>
+                    <text x="38" y="38" font-family="Inter" font-weight="900" font-size="22" fill="#fff">D</text>
+                </svg>
+            </a>
+            <div class="nav-links">
+                <a href="/index.html">Home</a>
+                <a href="/bitcoin-mining-energy.html">Mining & Energy</a>
+                <a href="/index.html#contact" class="nav-cta">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <article class="blog-article">
+        <h1>Bitcoin Node: The Real Hardware Bottleneck</h1>
+        <p class="blog-meta">February 1, 2026 · 5 min read</p>
+
+        <p>
+            "You need a fast internet connection for a Bitcoin node."
+            "A Bitcoin node requires lots of processing power." You hear these
+            claims often in forums and social media. But are they true?
+        </p>
+
+        <p>
+            Spoiler: No. The real bottleneck is elsewhere – and once you understand
+            it, you can run a performant node with surprisingly affordable hardware.
+        </p>
+
+        <h2>The Myths</h2>
+
+        <div class="myth-box">
+            <strong>Myth 1: "Bitcoin needs fast internet"</strong><br><br>
+            The Bitcoin blockchain grows by about 1 MB every 10 minutes. That's
+            ~144 MB per day or ~4.3 GB per month. A DSL connection with 2 Mbit/s
+            is more than enough – even 1 Mbit/s works fine.
+        </div>
+
+        <div class="myth-box">
+            <strong>Myth 2: "You need a fast processor"</strong><br><br>
+            Signature verification is parallelizable and even a 10-year-old
+            Intel Core i3 handles it without issues. The CPU is almost never
+            maxed out – it spends most of its time waiting for... well, what exactly?
+        </div>
+
+        <h2>The Real Bottleneck: I/O</h2>
+
+        <div class="truth-box">
+            <strong>The Truth:</strong><br><br>
+            The real bottleneck is the <strong>chainstate database</strong>.
+            This LevelDB contains all currently unspent transaction outputs (UTXOs)
+            and is intensively read and written during every block validation –
+            with millions of small, random I/O operations.
+        </div>
+
+        <p>
+            During the Initial Block Download (IBD), over 900,000 blocks are
+            validated. For each block, the chainstate database must:
+        </p>
+
+        <ul>
+            <li>Look up all input UTXOs (Random Reads)</li>
+            <li>Delete spent UTXOs (Random Writes)</li>
+            <li>Add new UTXOs (Random Writes)</li>
+            <li>Sync changes to disk</li>
+        </ul>
+
+        <p>
+            A regular hard drive (HDD) manages maybe 100 random I/O operations
+            per second. An NVMe SSD handles 100,000+. That's the difference
+            between days of syncing and a few hours.
+        </p>
+
+        <h2>The Solution: Split Your Storage</h2>
+
+        <p>
+            Bitcoin Core stores two types of data:
+        </p>
+
+        <div class="hardware-box">
+            <h4>📦 Blocks (~600 GB)</h4>
+            <p>
+                The raw blockchain data. Written sequentially and rarely read.
+                <strong>A slow USB hard drive works perfectly fine here.</strong>
+            </p>
+        </div>
+
+        <div class="hardware-box">
+            <h4>⚡ Chainstate (~15-20 GB)</h4>
+            <p>
+                The UTXO database. Constant random I/O with small data packets.
+                <strong>This is where you need a fast NVMe SSD.</strong>
+            </p>
+        </div>
+
+        <p>
+            The elegant solution: Put chainstate on the internal NVMe, blocks
+            on an external USB drive. Symlinks make it possible:
+        </p>
+
+        <div class="highlight-box">
+            <code>
+# Move chainstate to fast SSD<br>
+mv ~/.bitcoin/chainstate /path/to/ssd/<br>
+ln -s /path/to/ssd/chainstate ~/.bitcoin/chainstate
+            </code>
+        </div>
+
+        <h2>Hardware Recommendation: The Budget Node</h2>
+
+        <p>
+            You don't need an expensive computer. A used business mini-PC is
+            ideal – robust, quiet, power-efficient, and with an NVMe slot.
+        </p>
+
+        <div class="hardware-box">
+            <h4>💻 Used Mini-PC (€80-150)</h4>
+            <ul>
+                <li><strong>HP ProDesk 400/600 G3-G5 Mini</strong></li>
+                <li><strong>Dell OptiPlex 3050-7070 Micro</strong></li>
+                <li><strong>Lenovo ThinkCentre M720q/M920q Tiny</strong></li>
+                <li><strong>Intel NUC (various generations)</strong></li>
+            </ul>
+            <p>
+                Look for: NVMe slot (M.2), at least 8 GB RAM (16 GB better),
+                any i3/i5 processor.
+            </p>
+        </div>
+
+        <div class="hardware-box">
+            <h4>💾 NVMe SSD (€30-50)</h4>
+            <p>
+                256 GB is enough for chainstate. 500 GB gives room for growth and
+                allows index data on the SSD too. Any brand works – Samsung,
+                Crucial, WD, Kingston.
+            </p>
+        </div>
+
+        <div class="hardware-box">
+            <h4>📀 USB Hard Drive for Blocks (€30-50)</h4>
+            <p>
+                1 TB used USB HDD is sufficient. Speed doesn't matter – blocks
+                are only written sequentially and rarely read.
+            </p>
+        </div>
+
+        <div class="highlight-box">
+            <strong>Total Cost: €140-250</strong><br><br>
+            For a fully functional Bitcoin full node that syncs in hours
+            and runs reliably.
+        </div>
+
+        <h2>Optimal Bitcoin Core Configuration</h2>
+
+        <p>For 16 GB RAM, I recommend these bitcoin.conf settings:</p>
+
+        <div class="highlight-box">
+            <code>
+# Memory settings for 16 GB RAM<br>
+dbcache=4500<br>
+maxmempool=300<br><br>
+# Use all CPU cores<br>
+par=0<br><br>
+# Optional: AssumeUTXO for faster start<br>
+# (loads snapshot, validates in background)
+            </code>
+        </div>
+
+        <h2>Conclusion</h2>
+
+        <p>
+            Forget the myths about expensive hardware requirements. A Bitcoin
+            node needs:
+        </p>
+
+        <ul>
+            <li>✅ Fast SSD for chainstate (the real bottleneck)</li>
+            <li>✅ Sufficient RAM (8-16 GB)</li>
+            <li>❌ No fast processor</li>
+            <li>❌ No fast internet connection</li>
+            <li>❌ No expensive hardware</li>
+        </ul>
+
+        <p>
+            With the right understanding of the architecture, you can set up a
+            performant node for under €200 that contributes to the decentralization
+            of the Bitcoin network.
+        </p>
+
+        <div class="blog-cta">
+            <h3>Node Setup as a Service</h3>
+            <p style="color: rgba(255,255,255,0.7); margin: 16px 0;">
+                Want to get started right away? I'll set up your Bitcoin node on your preferred hardware – including a pre-synced blockchain. Plug &amp; play, ready to use immediately.
+            </p>
+            <a href="/index.html#contact" class="btn btn-primary">Get in Touch</a>
+        </div>
+    </article>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <p>© 2025 Ralf Dittmer ₿</p>
+                <div class="footer-links">
+                    <a href="/index.html">Home</a>
+                    <a href="/impressum.html">Imprint</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
